@@ -61,6 +61,7 @@ DocxContent mainDocxContent = docxContent;
 DocxContent frontMatterDocxContent = new();
 DocxContent appendixDocxContent = new();
 List<Block> appendixBlocks = new();
+bool hasFrontMatter = false;
 
 const string targetIdPattern = "^[A-Za-z][A-Za-z0-9:_-]*$";
 var definedCrossReferenceTargets = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -1280,7 +1281,9 @@ try
 {
     var splitSections = SplitTopLevelDocumentSections(markdownContent);
 
-    if (splitSections.acknowledgementsBlocks.Count > 0 || splitSections.abstractBlocks.Count > 0)
+    hasFrontMatter = splitSections.acknowledgementsBlocks.Count > 0 || splitSections.abstractBlocks.Count > 0;
+
+    if (hasFrontMatter)
     {
         docxContent = frontMatterDocxContent;
         ProcessFrontMatterSections(splitSections.acknowledgementsBlocks, splitSections.abstractBlocks);
@@ -1341,26 +1344,33 @@ var sectionBreakParagraphs = body
     .Where(paragraph => paragraph.Descendants<SectionProperties>().Any())
     .ToList();
 
-if (sectionBreakParagraphs.Count < 2)
+// Two section breaks (cover -> front matter -> main content) are only needed when the
+// Markdown has a top-level Acknowledgements or Abstract section; otherwise one
+// (cover -> main content) is enough.
+if (hasFrontMatter && sectionBreakParagraphs.Count < 2)
 {
-    Console.Error.WriteLine("[ERROR] The DOCX template must contain at least two section breaks (cover -> front matter and front matter -> main content).");
+    Console.Error.WriteLine("[ERROR] The Markdown has a top-level Acknowledgements or Abstract section, so the DOCX template must contain at least two section breaks (cover -> front matter and front matter -> main content).");
+    return;
+}
+if (sectionBreakParagraphs.Count < 1)
+{
+    Console.Error.WriteLine("[ERROR] The DOCX template must contain at least one section break (cover -> main content).");
     return;
 }
 
 var firstSectionEndPara = sectionBreakParagraphs[0];
-var secondSectionEndPara = sectionBreakParagraphs[1];
 
-// var newPara = new Paragraph(new Run(new Text("Hello, World!")));
-// body.InsertAfter(newPara, firstSectionEndPara);
+// The main content goes after the front-matter section break when the template has one,
+// even if there is no front matter to fill it; otherwise right after the cover.
+var mainContentAnchorPara = sectionBreakParagraphs.Count >= 2 ? sectionBreakParagraphs[1] : firstSectionEndPara;
 
-if (frontMatterDocxContent.Elements.Count > 0)
+if (hasFrontMatter)
 {
     // Insert front matter at the beginning of section 2 (after the cover section break).
     frontMatterDocxContent.WriteTo(doc, firstSectionEndPara);
 }
 
-// Insert main content at the beginning of section 3 (after the front-matter section break).
-mainDocxContent.WriteTo(doc, secondSectionEndPara);
+mainDocxContent.WriteTo(doc, mainContentAnchorPara);
 
 if (appendixBlocks.Count > 0)
 {
@@ -1368,7 +1378,7 @@ if (appendixBlocks.Count > 0)
     if (appendixInsertAnchor == null)
     {
         Console.WriteLine("[WARNING] Could not find the references anchor in the document. Appending appendix at the end of the body.");
-        appendixInsertAnchor = body.LastChild ?? secondSectionEndPara;
+        appendixInsertAnchor = body.LastChild ?? mainContentAnchorPara;
     }
 
     appendixDocxContent.WriteTo(doc, appendixInsertAnchor);
