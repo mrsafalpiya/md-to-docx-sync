@@ -64,6 +64,16 @@ scripts\install.cmd -BuildOnly
 scripts\install.cmd -Uninstall
 ```
 
+## AI Agent Skill
+
+Install the `/md-to-docx-sync` skill for coding agents (Claude Code, Cursor, Codex, OpenCode, etc.) using the [skills.sh](https://skills.sh/) CLI:
+
+```sh
+npx skills add mrsafalpiya/md-to-docx-sync
+```
+
+The skill lives in [skills/md-to-docx-sync/SKILL.md](skills/md-to-docx-sync/SKILL.md) and teaches agents the CLI workflow, template contract, custom Markdown syntax, and troubleshooting checks.
+
 ## Development
 
 ```sh
