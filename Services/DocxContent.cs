@@ -6,7 +6,6 @@ using DocumentFormat.OpenXml.Wordprocessing;
 using md_to_docx_sync.Enums;
 using md_to_docx_sync.Interfaces;
 using md_to_docx_sync.Models;
-using SixLabors.ImageSharp;
 
 namespace md_to_docx_sync.Services;
 
@@ -1349,12 +1348,11 @@ public class DocxContent : IDocxContent
     }
 
     /// <summary>
-    /// Gets image dimensions using ImageSharp (cross-platform).
+    /// Gets image dimensions in pixels from the image file header.
     /// </summary>
     private static (int width, int height) GetImageDimensions(string imagePath)
     {
-        using var image = Image.Load(imagePath);
-        return (image.Width, image.Height);
+        return ImageDimensions.Read(imagePath);
     }
 
     /// <summary>
